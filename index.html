@@ -1,0 +1,289 @@
+[4/17/2026 9:34 AM] M: <!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+<meta charset="UTF-8">
+<title>نظام سجل المعاملات الإلكتروني</title>
+
+<style>
+body{
+    font-family: Tahoma;
+    margin:0;
+    background:#f4f6f5;
+}
+
+header{
+    background:#1f5c3a;
+    color:white;
+    text-align:center;
+    padding:15px;
+}
+
+.container{
+    width:90%;
+    margin:auto;
+}
+
+.card{
+    background:white;
+    padding:15px;
+    margin-top:15px;
+    border-radius:10px;
+}
+
+input,select,button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+}
+
+button{
+    background:#1f5c3a;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+}
+
+.tile{
+    background:#e8f5ee;
+    padding:20px;
+    text-align:center;
+    cursor:pointer;
+    border-radius:10px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+}
+
+td,th{
+    border:1px solid #ccc;
+    padding:8px;
+    text-align:center;
+}
+
+.hidden{display:none;}
+
+.whatsapp{
+    position:fixed;
+    bottom:20px;
+    left:20px;
+    background:#25D366;
+    color:white;
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:24px;
+    text-decoration:none;
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+<h3>نظام سجل المعاملات الإلكتروني</h3>
+<p>مركز التنمية الاجتماعية بحائل</p>
+</header>
+
+<!-- LOGIN -->
+<div id="login" class="container">
+<div class="card">
+<h3>تسجيل الدخول</h3>
+<input id="user" placeholder="اسم المستخدم">
+<input id="pass" type="password" placeholder="كلمة المرور">
+<button onclick="login()">دخول</button>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dash" class="container hidden">
+
+<div class="card grid">
+<div class="tile" onclick="show('add')">إدارة المعاملات</div>
+<div class="tile" onclick="show('list')">سجل المعاملات</div>
+<div class="tile" onclick="show('report')">التقارير</div>
+<div class="tile" onclick="exportExcel()">Excel</div>
+</div>
+
+<!-- ADD -->
+<div id="add" class="card hidden">
+<h3>إضافة معاملة</h3>
+
+<input id="name" placeholder="اسم المستفيد">
+<input id="phone" placeholder="رقم الجوال">
+
+<select id="status">
+<option>قيد المراجعة</option>
+<option>مكتملة</option>
+<option>يوجد خطأ</option>
+<option>غير مكتملة</option>
+</select>
+
+<button onclick="add()">حفظ</button>
+</div>
+
+<!-- LIST -->
+<div id="list" class="card hidden">
+<h3>سجل المعاملات</h3>
+
+<input id="search" onkeyup="render()" placeholder="بحث">
+
+<table>
+<thead>
+<tr>
+<th>رقم</th>
+<th>اسم</th>
+<th>جوال</th>
+<th>حالة</th>
+<th>تاريخ</th>
+<th>واتساب</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+
+<!-- REPORT -->
+<div id="report" class="card hidden">
+<h3>التقارير</h3>
+<p id="stats"></p>
+</div>
+
+</div>
+
+<script>
+
+let data = JSON.parse(localStorage.getItem("data") || "[]");
+let id = data.length;
+
+function login(){
+    let u=document.getElementById("user").value;
+    let p=document.getElementById("pass").value;
+
+    if(u=="admin" && p=="1234"){
+        document.getElementById("login").classList.add("hidden");
+        document.getElementById("dash").classList.remove("hidden");
+        render();
+    }else{
+        alert("خطأ في الدخول");
+    }
+}
+
+function show(idName){
+    document.querySelectorAll(".card").forEach(c=>{
+        if(c.id) c.classList.add("hidden");
+    });
+    document.getElementById(idName).classList.remove("hidden");
+}
+
+function add(){
+    let name=document.getElementById("name").value;
+    let phone=document.getElementById("phone").value;
+    let status=document.getElementById("status").value;
+
+    id++;
+
+    data.push({
+        id:id,
+        name:name,
+        phone:phone,
+        status:status,
+        date:new Date().toLocaleString()
+    });
+
+    save();
+    render();
+}
+
+function save(){
+    localStorage.setItem("data",JSON.stringify(data));
+}
+
+function render(){
+
+let table=document.getElementById("table");
+table.innerHTML="";
+
+let search=document.getElementById("search")?.value || "";
+
+data.filter(x=>x.name.includes(search)||String(x.id).includes(search))
+.forEach(r=>{
+
+let msg="";
+
+if(r.status=="مكتملة"){
+[4/17/2026 9:34 AM] M: msg=`عزيزي المستفيد، رقم معاملتكم (${r.id}) لدى مركز التنمية الاجتماعية بحائل قد اكتملت.`;
+}
+else if(r.status=="قيد المراجعة"){
+msg=`عزيزي المستفيد، رقم معاملتكم (${r.id}) لدى مركز التنمية الاجتماعية بحائل قيد المراجعة.`;
+}
+else if(r.status=="يوجد خطأ"){
+msg=`عزيزي المستفيد، رقم معاملتكم (${r.id}) يوجد خطأ في البيانات لدى مركز التنمية الاجتماعية بحائل.`;
+}
+else{
+msg=`عزيزي المستفيد، رقم معاملتكم (${r.id}) غير مكتملة لدى مركز التنمية الاجتماعية بحائل.`;
+}
+
+let waLink=`https://wa.me/${r.phone}?text=`+encodeURIComponent(msg);
+
+table.innerHTML+=`
+<tr>
+<td>${r.id}</td>
+<td>${r.name}</td>
+<td>${r.phone}</td>
+<td>${r.status}</td>
+<td>${r.date}</td>
+<td><a href="${waLink}" target="_blank">💬</a></td>
+</tr>
+`;
+
+});
+
+report();
+}
+
+function report(){
+let total=data.length;
+let done=data.filter(x=>x.status=="مكتملة").length;
+let pending=data.filter(x=>x.status=="قيد المراجعة").length;
+let error=data.filter(x=>x.status=="يوجد خطأ").length;
+
+document.getElementById("stats").innerHTML=
+`الإجمالي: ${total}<br>
+مكتملة: ${done}<br>
+قيد المراجعة: ${pending}<br>
+أخطاء: ${error}`;
+}
+
+function exportExcel(){
+let csv="رقم,اسم,جوال,حالة,تاريخ\n";
+data.forEach(r=>{
+csv+=`${r.id},${r.name},${r.phone},${r.status},${r.date}\n`;
+});
+
+let blob=new Blob([csv],{type:"text/csv"});
+let url=URL.createObjectURL(blob);
+
+let a=document.createElement("a");
+a.href=url;
+a.download="report.csv";
+a.click();
+}
+
+</script>
+
+</body>
+</html>
